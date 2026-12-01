@@ -30,5 +30,7 @@ export interface Game {
   /** True once the final production phase of a solo game has run. */
   ended: boolean
   board: Snapshot
+  /** The board when the game began. Missing in games saved before this was tracked. */
+  startBoard?: Snapshot
   history: HistoryEntry[]
 }

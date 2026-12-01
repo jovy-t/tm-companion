@@ -51,7 +51,14 @@ export function minStock(): number {
 }
 
 export function createGame(mode: GameMode, board: Snapshot): Game {
-  return { mode, generation: 1, ended: false, board, history: [] }
+  return {
+    mode,
+    generation: 1,
+    ended: false,
+    board,
+    startBoard: board,
+    history: [],
+  }
 }
 
 export function isFinalGeneration(game: Game): boolean {
@@ -102,4 +109,53 @@ export function runProductionPhase(game: Game): Game {
     board: after,
     history: [...game.history, entry],
   }
+}
+
+export interface Change {
+  resource: ResourceKey
+  kind: 'stock' | 'production'
+  /** How much it went up (positive) or down (negative). */
+  delta: number
+  /** The level it ended at. */
+  now: number
+}
+
+/**
+ * The board at the start of a generation: the game's starting board for
+ * generation 1, otherwise the board right after the previous production phase.
+ * Pass a history index to look at a past generation; leave it out for the
+ * generation in progress. Returns null if the starting board wasn't saved.
+ */
+export function startOfGeneration(
+  game: Game,
+  historyIndex: number = game.history.length,
+): Snapshot | null {
+  if (historyIndex <= 0) return game.startBoard ?? null
+  return game.history[historyIndex - 1].after
+}
+
+/** What changed between two boards, one entry per resource that moved. */
+export function diffBoards(start: Snapshot, end: Snapshot): Change[] {
+  const changes: Change[] = []
+  for (const resource of RESOURCE_KEYS) {
+    const stockDelta = end.stock[resource] - start.stock[resource]
+    if (stockDelta !== 0) {
+      changes.push({
+        resource,
+        kind: 'stock',
+        delta: stockDelta,
+        now: end.stock[resource],
+      })
+    }
+    const productionDelta = end.production[resource] - start.production[resource]
+    if (productionDelta !== 0) {
+      changes.push({
+        resource,
+        kind: 'production',
+        delta: productionDelta,
+        now: end.production[resource],
+      })
+    }
+  }
+  return changes
 }

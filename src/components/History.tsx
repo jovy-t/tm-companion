@@ -1,11 +1,89 @@
-import { RESOURCE_KEYS, RESOURCE_LABELS } from '../gameLogic'
-import type { Game, HistoryEntry } from '../types'
+import {
+  RESOURCE_KEYS,
+  RESOURCE_LABELS,
+  diffBoards,
+  startOfGeneration,
+} from '../gameLogic'
+import type { Game, HistoryEntry, Snapshot } from '../types'
 
 interface Props {
   game: Game
 }
 
-function GenerationDetails({ entry }: { entry: HistoryEntry }) {
+const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
+
+function WhatChanged({ start, end }: { start: Snapshot | null; end: Snapshot }) {
+  if (!start) {
+    return (
+      <p className="changes-empty">
+        Changes weren't tracked for this generation.
+      </p>
+    )
+  }
+
+  const changes = diffBoards(start, end)
+  if (changes.length === 0) {
+    return <p className="changes-empty">No changes this generation.</p>
+  }
+
+  const stock = changes.filter((change) => change.kind === 'stock')
+  const production = changes.filter((change) => change.kind === 'production')
+
+  return (
+    <div className="change-groups">
+      {stock.length > 0 && (
+        <div className="change-group">
+          <h4>Stockpile</h4>
+          <ul className="changes">
+            {stock.map((change) => (
+              <li key={change.resource} className="change">
+                {RESOURCE_LABELS[change.resource]}{' '}
+                <strong>{signed(change.delta)}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {production.length > 0 && (
+        <div className="change-group">
+          <h4>Production</h4>
+          <ul className="changes">
+            {production.map((change) => (
+              <li
+                key={change.resource}
+                className={change.delta > 0 ? 'change gain' : 'change loss'}
+              >
+                {RESOURCE_LABELS[change.resource]}{' '}
+                <strong>{signed(change.delta)}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** A small arrow when production went up or down during the generation. */
+function ProductionTrend({ change }: { change: number }) {
+  if (change === 0) return <span className="trend" />
+  return (
+    <span className={change > 0 ? 'trend up' : 'trend down'}>
+      <span aria-hidden="true">{change > 0 ? '▲' : '▼'}</span>
+      <span className="sr-only">
+        {change > 0 ? ' production went up' : ' production went down'}
+      </span>
+    </span>
+  )
+}
+
+function GenerationDetails({
+  entry,
+  start,
+}: {
+  entry: HistoryEntry
+  start: Snapshot | null
+}) {
   const { before, after } = entry
   return (
     <details className="history-entry">
@@ -15,6 +93,11 @@ function GenerationDetails({ entry }: { entry: HistoryEntry }) {
           M€ {before.stock.megacredits} to {after.stock.megacredits}
         </span>
       </summary>
+
+      <div className="changed">
+        <h3>What changed</h3>
+        <WhatChanged start={start} end={before} />
+      </div>
 
       <table className="history-table">
         <thead>
@@ -33,7 +116,14 @@ function GenerationDetails({ entry }: { entry: HistoryEntry }) {
                 {RESOURCE_LABELS[key]}
               </th>
               <td>{before.stock[key]}</td>
-              <td>{before.production[key]}</td>
+              <td>
+                {before.production[key]}
+                <ProductionTrend
+                  change={
+                    start ? before.production[key] - start.production[key] : 0
+                  }
+                />
+              </td>
               <td>{after.stock[key]}</td>
             </tr>
           ))}
@@ -43,10 +133,6 @@ function GenerationDetails({ entry }: { entry: HistoryEntry }) {
           </tr>
         </tbody>
       </table>
-      <p className="hint">
-        Energy you held at the end of the generation became heat before the
-        other resources were added.
-      </p>
     </details>
   )
 }
@@ -66,9 +152,15 @@ export function History({ game }: Props) {
 
   return (
     <div className="history">
-      {[...game.history].reverse().map((entry) => (
-        <GenerationDetails key={entry.generation} entry={entry} />
-      ))}
+      {game.history
+        .map((entry, index) => (
+          <GenerationDetails
+            key={entry.generation}
+            entry={entry}
+            start={startOfGeneration(game, index)}
+          />
+        ))
+        .reverse()}
     </div>
   )
 }

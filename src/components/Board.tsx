@@ -4,6 +4,7 @@ import {
   SOLO_LAST_GENERATION,
   applyProduction,
   isFinalGeneration,
+  startOfGeneration,
 } from '../gameLogic'
 import type { Action } from '../store'
 import type { Game } from '../types'
@@ -19,10 +20,11 @@ export function Board({ game, dispatch }: Props) {
   const { board } = game
   const next = applyProduction(board)
   const finalGeneration = isFinalGeneration(game)
+  const start = startOfGeneration(game)
 
   // Feedback after the production button is pressed.
-  const [endedGeneration, setEndedGeneration] = useState<number | null>(null)
   const [locked, setLocked] = useState(false)
+  const [flashing, setFlashing] = useState(false)
   const timers = useRef<number[]>([])
 
   useEffect(() => {
@@ -32,26 +34,18 @@ export function Board({ game, dispatch }: Props) {
 
   const runProduction = () => {
     dispatch({ type: 'runProduction' })
-    setEndedGeneration(game.generation)
     setLocked(true)
+    setFlashing(true)
     timers.current.forEach((id) => window.clearTimeout(id))
     timers.current = [
       // Brief lock so a double-tap can't run production twice.
       window.setTimeout(() => setLocked(false), 1200),
-      window.setTimeout(() => setEndedGeneration(null), 6000),
+      window.setTimeout(() => setFlashing(false), 1500),
     ]
   }
 
-  const undoProduction = () => {
-    dispatch({ type: 'undo' })
-    setEndedGeneration(null)
-    setLocked(false)
-  }
-
-  const justRan = endedGeneration !== null
-
   return (
-    <>
+    <div className="layout">
       <section className="tr-bar" aria-label="Terraform rating">
         <h2>Terraform rating</h2>
         <div className="tr-controls">
@@ -79,14 +73,19 @@ export function Board({ game, dispatch }: Props) {
       </section>
 
       <div className="board">
-        {RESOURCE_KEYS.map((key) => (
+        {RESOURCE_KEYS.map((key, index) => (
           <ResourceTile
             key={key}
+            mirrored={index >= 3}
             resource={key}
             stock={board.stock[key]}
             production={board.production[key]}
             afterProduction={next.stock[key]}
-            flash={justRan}
+            stockChange={start ? board.stock[key] - start.stock[key] : 0}
+            productionChange={
+              start ? board.production[key] - start.production[key] : 0
+            }
+            flash={flashing}
             dispatch={dispatch}
           />
         ))}
@@ -99,24 +98,12 @@ export function Board({ game, dispatch }: Props) {
           <li>Energy left over turns into heat when production runs.</li>
           <li>Spend 8 heat to raise the temperature one step.</li>
           <li>Spend 8 plants to place a greenery tile.</li>
+          <li>Cubes: gold is 10, silver is 5, bronze is 1.</li>
         </ul>
       </details>
 
       <div className="production-bar">
-        {justRan && (
-          <p className="confirmation" role="status">
-            <span>
-              {game.ended
-                ? `Final production done. Generation ${endedGeneration} is over.`
-                : `Generation ${endedGeneration} is over. Production was added to your board.`}
-            </span>
-            <button className="link-button" onClick={undoProduction}>
-              Undo
-            </button>
-          </p>
-        )}
-
-        {game.ended && !justRan ? (
+        {game.ended && !locked ? (
           <p className="ended">
             Generation {SOLO_LAST_GENERATION} is done. Convert any plants to
             greenery, then count your VPs.
@@ -144,6 +131,6 @@ export function Board({ game, dispatch }: Props) {
           </button>
         )}
       </div>
-    </>
+    </div>
   )
 }

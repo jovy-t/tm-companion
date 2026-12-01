@@ -29,7 +29,7 @@ export default function App() {
   }
 
   return (
-    <div className="page">
+    <div className="page game">
       <header className="top">
         <div>
           <h1 className="generation">{generationLabel}</h1>

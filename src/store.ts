@@ -1,10 +1,14 @@
 import { useEffect, useReducer } from 'react'
 import {
+  convertHeat,
+  convertPlants,
   minProduction,
   minStock,
+  normalizeGame,
+  raiseByHand,
   runProductionPhase,
 } from './gameLogic'
-import type { Game, ResourceKey } from './types'
+import type { Game, ParameterKey, ResourceKey } from './types'
 
 const STORAGE_KEY = 'tm-companion:game:v1'
 const MAX_UNDO_STEPS = 100
@@ -22,6 +26,9 @@ export type Action =
   | { type: 'adjustProduction'; key: ResourceKey; delta: number }
   | { type: 'adjustTR'; delta: number }
   | { type: 'setTR'; value: number }
+  | { type: 'raiseParameter'; parameter: ParameterKey }
+  | { type: 'convertHeat' }
+  | { type: 'convertPlants' }
   | { type: 'runProduction' }
   | { type: 'newGame' }
   | { type: 'undo' }
@@ -124,6 +131,16 @@ export function reducer(state: State, action: Action): State {
       })
     }
 
+    // Each of these is one undo step, however many bonus steps it sets off.
+    case 'raiseParameter':
+      return commit(state, raiseByHand(game, action.parameter))
+
+    case 'convertHeat':
+      return commit(state, convertHeat(game))
+
+    case 'convertPlants':
+      return commit(state, convertPlants(game))
+
     case 'runProduction':
       return commit(state, runProductionPhase(game))
 
@@ -150,7 +167,8 @@ function loadGame(): Game | null {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return null
     const parsed: unknown = JSON.parse(raw)
-    return isGame(parsed) ? parsed : null
+    // Games saved before Phase 2 get starting parameters filled in.
+    return isGame(parsed) ? normalizeGame(parsed) : null
   } catch {
     return null
   }

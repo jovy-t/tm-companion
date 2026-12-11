@@ -1,10 +1,14 @@
 import {
+  PARAMETER_KEYS,
+  PARAMETER_LABELS,
   RESOURCE_KEYS,
   RESOURCE_LABELS,
   diffBoards,
+  formatParameter,
   startOfGeneration,
 } from '../gameLogic'
 import type { Game, HistoryEntry, Snapshot } from '../types'
+import { EventList } from './EventList'
 
 interface Props {
   game: Game
@@ -80,11 +84,13 @@ function ProductionTrend({ change }: { change: number }) {
 function GenerationDetails({
   entry,
   start,
+  showParameters,
 }: {
   entry: HistoryEntry
   start: Snapshot | null
+  showParameters: boolean
 }) {
-  const { before, after } = entry
+  const { before, after, globals, events } = entry
   return (
     <details className="history-entry">
       <summary>
@@ -98,6 +104,27 @@ function GenerationDetails({
         <h3>What changed</h3>
         <WhatChanged start={start} end={before} />
       </div>
+
+      {showParameters && events && events.length > 0 && (
+        <div className="changed">
+          <h3>Parameter events</h3>
+          <EventList events={events} />
+        </div>
+      )}
+
+      {showParameters && globals && (
+        <div className="changed">
+          <h3>Parameters at the end of the generation</h3>
+          <ul className="changes">
+            {PARAMETER_KEYS.map((key) => (
+              <li key={key} className="change">
+                {PARAMETER_LABELS[key]}{' '}
+                <strong>{formatParameter(key, globals[key])}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <table className="history-table">
         <thead>
@@ -158,6 +185,7 @@ export function History({ game }: Props) {
             key={entry.generation}
             entry={entry}
             start={startOfGeneration(game, index)}
+            showParameters={game.mode === 'solo'}
           />
         ))
         .reverse()}

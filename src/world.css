@@ -1,0 +1,221 @@
+/* Phase 2: global parameters, the event log, and the wide-screen grid rows for solo. */
+
+.world {
+  margin-bottom: 0.6rem;
+  padding: 0.5rem 0.6rem 0.6rem;
+  border: 2px solid var(--line);
+  background: var(--panel);
+}
+
+.world h2 {
+  margin-bottom: 0.4rem;
+  font-size: 1.1rem;
+}
+
+.world-banner {
+  margin: 0.2rem 0 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border: 2px solid var(--accent);
+  background: var(--inset);
+  font-size: 0.95rem;
+}
+
+.world-banner.won {
+  border-color: var(--good);
+}
+
+.world-banner.lost {
+  border-color: var(--bad);
+}
+
+.param {
+  padding: 0.5rem 0 0.2rem;
+  border-top: 1px solid var(--line);
+}
+
+.param-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.param-head h3 {
+  font-size: 1rem;
+}
+
+.param-value {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One flat square per step. Bonus steps get an orange base. */
+.track {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 0.5rem;
+}
+
+.seg {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 16px;
+  border: 1px solid var(--line);
+  background: var(--inset);
+}
+
+.seg.on {
+  border-color: var(--tone);
+  background: var(--tone);
+}
+
+.seg.bonus {
+  border-bottom: 5px solid var(--accent);
+}
+
+.param-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 4px;
+}
+
+.act {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.2rem 0.5rem;
+  border: 2px solid var(--line);
+  background: var(--panel-2);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.act small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.act:hover:not(:disabled) {
+  border-color: var(--text);
+}
+
+.act:active:not(:disabled) {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+
+.act:active:not(:disabled) small {
+  color: var(--bg);
+}
+
+.act.raise:active:not(:disabled) {
+  border-color: var(--good);
+  background: var(--good);
+  color: #08200a;
+}
+
+@media (hover: hover) {
+  .act.raise:hover:not(:disabled) {
+    border-color: var(--good);
+    background: var(--good);
+    color: #08200a;
+  }
+}
+
+.maxed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 2px dashed var(--muted);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.param-hint {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.world-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.7rem;
+  border: 2px solid var(--accent);
+  background: var(--inset);
+  font-size: 0.95rem;
+}
+
+.bonus-key {
+  margin-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.bonus-key summary {
+  min-height: 44px;
+  padding: 0.7rem 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.bonus-key p {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.bonus-key ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
+}
+
+/* ---------- Event lists (used in Past generations) ---------- */
+
+.event-list {
+  padding-bottom: 0.9rem;
+}
+
+.event-list {
+  margin: 0;
+  padding: 0 0.9rem 0 2.2rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.event-list li {
+  padding: 0.1rem 0;
+}
+
+/* ---------- Wide screens, solo: TR, parameters, reminders, then production pinned at the bottom ---------- */
+
+@media (min-width: 900px) {
+  .layout.solo .world {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0;
+  }
+
+  .layout.solo .reminders {
+    grid-row: 3;
+  }
+
+  /* The last row stretches to the height of the tiles, so the button sits at the
+     bottom of the column and stays on screen while you scroll. */
+  .layout.solo .production-bar {
+    grid-row: 4;
+    align-self: end;
+    position: sticky;
+    bottom: 0;
+    padding: 0.7rem 0 calc(0.6rem + env(safe-area-inset-bottom));
+    border-top: 2px solid var(--line);
+    background: var(--bg);
+  }
+}

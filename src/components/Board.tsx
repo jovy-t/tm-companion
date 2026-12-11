@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   RESOURCE_KEYS,
-  SOLO_LAST_GENERATION,
   applyProduction,
   isFinalGeneration,
   startOfGeneration,
@@ -10,6 +9,7 @@ import type { Action } from '../store'
 import type { Game } from '../types'
 import { NumberField } from './NumberField'
 import { ResourceTile } from './ResourceTile'
+import { Terraforming } from './Terraforming'
 
 interface Props {
   game: Game
@@ -21,6 +21,7 @@ export function Board({ game, dispatch }: Props) {
   const next = applyProduction(board)
   const finalGeneration = isFinalGeneration(game)
   const start = startOfGeneration(game)
+  const solo = game.mode === 'solo'
 
   // Feedback after the production button is pressed.
   const [locked, setLocked] = useState(false)
@@ -45,7 +46,7 @@ export function Board({ game, dispatch }: Props) {
   }
 
   return (
-    <div className="layout">
+    <div className={solo ? 'layout solo' : 'layout'}>
       <section className="tr-bar" aria-label="Terraform rating">
         <h2>Terraform rating</h2>
         <div className="tr-controls">
@@ -71,6 +72,8 @@ export function Board({ game, dispatch }: Props) {
           </button>
         </div>
       </section>
+
+      {solo && <Terraforming game={game} dispatch={dispatch} />}
 
       <div className="board">
         {RESOURCE_KEYS.map((key, index) => (
@@ -99,13 +102,19 @@ export function Board({ game, dispatch }: Props) {
           <li>Spend 8 heat to raise the temperature one step.</li>
           <li>Spend 8 plants to place a greenery tile.</li>
           <li>Cubes: gold is 10, silver is 5, bronze is 1.</li>
+          {solo && (
+            <li>
+              Every step you raise a parameter gives 1 TR, unless that parameter
+              is already maxed.
+            </li>
+          )}
         </ul>
       </details>
 
       <div className="production-bar">
         {game.ended && !locked ? (
           <p className="ended">
-            Generation {SOLO_LAST_GENERATION} is done. Convert any plants to
+            Generation {game.generation} is done. Convert any plants to
             greenery, then count your VPs.
           </p>
         ) : (
